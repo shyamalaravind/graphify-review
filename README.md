@@ -27,11 +27,11 @@ flowchart LR
 
 - **The channel.** `review` is the broker: it holds one round of a plan's review, announces it, opens it in your browser, and prints the feedback when it comes back. Agents only ever run this command.
 - **The viewer.** One page, [`page.html`](skill/graphify-review/page.html), in a browser tab. It asks the broker which of the plan's names are in the code, and the broker answers from the code's text. Anything else that speaks the [session protocol](#session-protocol) can be a viewer too.
-- **The canvas format.** [`FORMAT.md`](skill/graphify-review/FORMAT.md): the answer first, core frames then reference, the happy path then each failure path, headings that state each frame's conclusion, cards inside code boxes, and names written as `file: name()` or `path/file.ts:42-60`. Nothing the reader needs is left out, however long the canvas gets.
+- **The canvas format.** [`FORMAT.md`](skill/graphify-review/FORMAT.md): the answer first, core frames then reference, the happy path then each failure path, headings that state each frame's conclusion, cards inside code boxes, and names written as `file: name()` or `path/file.ts:42-60`. Every fact goes in once, however long the canvas gets: terse bullets, each with its reason, and no line that restates its frame's diagram, cards or tables.
 
 ### The canvas
 
-The plan is one canvas filling the window, not a document. The intro is a card, each `##` section a frame below it in one column, and each flowchart box carries its description entry (the list item under the diagram that starts with the box's name) inside it, so the diagram is the explanation. A diagram that doesn't draw shows its source, and the agent is told with the verdict. Drag empty space or scroll to move around; ⌘-scroll or pinch to zoom; **Fit** shows everything. Comments sit in a panel on the right: select text, or double-click a box, to comment on it.
+The plan is one canvas filling the window, not a document. The intro is a card, each `##` section a frame below it in one column, and each flowchart box carries its description entry (the list item under the diagram that starts with the box's name) inside it, so the diagram is the explanation. A flowchart taller than it is wide has its frame's text in a column beside it, tables included, up to the next diagram; a wide one keeps its text under it. A diagram that doesn't draw shows its source, and the agent is told with the verdict. Drag empty space or scroll to move around; ⌘-scroll or pinch to zoom; **Fit** shows everything. Comments sit in a panel on the right: select text, or double-click a box, to comment on it.
 
 It opens in your default browser, or the one `PLAN_REVIEW_BROWSER` names. No language server starts: a review costs the broker (a few MB) and one tab.
 
@@ -54,7 +54,7 @@ ln -s "$PWD/graphify-review/skill/graphify-review" ~/.codex/skills/graphify-revi
 ln -s "$PWD/graphify-review/skill/graphify-review" ~/.gemini/skills/graphify-review   # Gemini CLI
 ```
 
-Create the skills directory first if it doesn't exist. Requires a C++17 compiler — `clang++` from the Xcode command line tools on macOS (`xcode-select --install`), or `g++` on Linux. No packages, no runtime. The diagram check before a review opens uses Node when it's installed ([`scripts/check_diagrams.js`](skill/graphify-review/scripts/check_diagrams.js)); without it, the agent checks the diagrams by eye.
+Create the skills directory first if it doesn't exist. Requires a C++17 compiler — `clang++` from the Xcode command line tools on macOS (`xcode-select --install`), or `g++` on Linux. No packages, no runtime. The diagram check before a review opens uses Node when it's installed ([`scripts/check_diagrams.js`](skill/graphify-review/scripts/check_diagrams.js)); without it, the agent checks the diagrams by eye and gets no writing warnings.
 
 The skill builds its binary on its first review (~1s); after that it starts in a few milliseconds. To build it ahead of time: `make -C skill/graphify-review`.
 
@@ -101,7 +101,7 @@ The broker answers only requests addressed to `127.0.0.1:<port>` (the `Host` hea
 - `skill/graphify-review/`: the skill.
   - `SKILL.md`: instructions the agent follows.
   - `FORMAT.md`: the canvas format.
-  - `scripts/check_diagrams.js`: the check before a review opens. It draws each of a file's diagrams with the page's own `marked.min.js` and `pele.min.js` under Node, and lists any that don't draw with the file line of the error.
+  - `scripts/check_diagrams.js`: the check before a review opens. It draws each of a file's diagrams with the page's own `marked.min.js` and `pele.min.js` under Node, and lists any that don't draw with the file line of the error. Then it prints a `warn:` line for each heading over 70 characters, text arrow flow over 85, frame paragraph or bullet over 40 words, and run of 8 words repeated; warnings never change the exit code. `scripts/fixtures/warnings.md` holds each warning's cases and the output they must give.
   - `review`: launcher. Compiles the broker on first use (or after `review.cpp` changes) into `bin/review`, then runs it.
   - `review.cpp`: the broker — C++17, standard library and POSIX sockets only.
   - `page.html`: the canvas page.
